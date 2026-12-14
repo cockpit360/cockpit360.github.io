@@ -1291,8 +1291,21 @@ const f=m(r);if(!f)return null;const base=D.__b.base,obj=cum(f.v[base]||f.v.ca),
       pC:r=>`<td class="num"${r.pC==null?"":` data-go="ca" data-rn="${String(r.nom).replace(/"/g,"&quot;")}" title="Voir le CA de ce rayon"`}>${r.pC==null?"—":`<b>${fmtN(r.pC,1)} %</b><small style="white-space:nowrap">${fmtN(r.ca)} € CA</small>`}</td>`,
       alertS:r=>AL(r,["stock"],true)
     };
-    document.getElementById("ghead").innerHTML=CP.map(c=>`<th data-k="${c.k}"style="white-space:nowrap">${c.t}<span class="arr">${sortK===c.k?(sortAsc?"▲":"▼"):""}</span></th>`).join("");
-    document.querySelectorAll("#ghead th").forEach(th=>th.onclick=()=>{const k=th.dataset.k; if(sortK===k) sortAsc=!sortAsc; else {sortK=k; sortAsc=(["nom","dCA","effTr","effPa","d"].indexOf(k)>=0||k.indexOf("rk_")===0);} render();});
+    const G_PRI={client:["pass","panier","effTr","effPa"],commerce:["ca","dCA","marge","ecb"],stock:["stock","scv","aRev","pds"]},G_PRIM={client:["pass","effTr"],commerce:["ca","dCA"],stock:["stock","scv"]},G_AL={alert:1,alertM:1,alertS:1};
+    const gMob=!!(window.matchMedia&&matchMedia("(max-width:700px)").matches),gCompact=pole!=="bud"&&!!G_PRI[pole],gLsKey="c360_gc_"+pole+(gMob?"m":"");
+    let gSt={add:[],del:[]};try{const q=JSON.parse(localStorage.getItem(gLsKey)||"null");if(q&&typeof q==="object")gSt={add:q.add||[],del:q.del||[]};}catch(e){}
+    const gBase=(gMob?G_PRIM:G_PRI)[pole]||[],gVis=k=>k==="nom"||(gBase.indexOf(k)>=0&&gSt.del.indexOf(k)<0)||gSt.add.indexOf(k)>=0;
+    const CPV=gCompact?CP.filter(c=>!c.r&&!G_AL[c.k]&&gVis(c.k)):CP;
+    const gLab=t=>String(t).replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"");
+    window.__gKey=n=>cur+"|"+pole+"|"+n;
+    window.__gSetCols=(k,show)=>{const a=gSt.add.filter(x=>x!==k),d=gSt.del.filter(x=>x!==k);if(show){if(gBase.indexOf(k)<0)a.push(k);}else{if(gBase.indexOf(k)>=0)d.push(k);}try{localStorage.setItem(gLsKey,JSON.stringify({add:a,del:d}));}catch(e){}render();};
+    window.__gSortBy=k=>{if(sortK===k)sortAsc=!sortAsc;else{sortK=k;sortAsc=(["nom","dCA","effTr","effPa","d"].indexOf(k)>=0||k.indexOf("rk_")===0);}render();};
+    document.getElementById("ghead").innerHTML=CPV.map(c=>`<th data-k="${c.k}"style="white-space:nowrap">${c.t}<span class="arr">${sortK===c.k?(sortAsc?"▲":"▼"):(gCompact&&c.k!=="nom"?"⇅":"")}</span>${gCompact&&c.k!=="nom"?`<span class="gx" data-x="${c.k}" title="Retirer cette colonne (elle passe dans le détail du rayon)">✕</span>`:""}</th>`).join("");
+    document.querySelectorAll("#ghead th").forEach(th=>th.onclick=ev=>{const x=ev.target.closest&&ev.target.closest(".gx");if(x){window.__gSetCols(x.dataset.x,false);return;}window.__gSortBy(th.dataset.k);});
+    {document.getElementById("gtbl").classList.toggle("gcomp",gCompact);let gi=document.getElementById("gsortinfo");if(!gi){gi=document.createElement("div");gi.id="gsortinfo";const gw=document.getElementById("gwrap");gw.parentNode.insertBefore(gi,gw);}gi.style.display=gCompact?"":"none";const sc=CP.find(c=>c.k===sortK);
+      gi.innerHTML=`<b>Classé par:${gLab(sc?sc.t:sortK)}${sortAsc?"▲":"▼"}</b>· touche un titre pour classer · touche le nom d’un rayon pour son détail · 📌 ajoute une colonne,✕ la retire`+((gSt.add.length||gSt.del.length)?`·<button type="button"id="gcolreset">Remettre les colonnes d’origine</button>`:"");
+      const rb=document.getElementById("gcolreset");if(rb)rb.onclick=()=>{try{localStorage.removeItem(gLsKey);}catch(e){}render();};}
+    if(!window.__gMq&&window.matchMedia){window.__gMq=matchMedia("(max-width:700px)");const f=()=>{try{const v=document.getElementById("viewGestion");if(v&&v.offsetParent)render();}catch(e){}};(window.__gMq.addEventListener?window.__gMq.addEventListener("change",f):window.__gMq.addListener(f));}
     (function(){ const gb=document.getElementById("gbody"); if(!gb||gb.dataset.golink) return; gb.dataset.golink="1";
       const nk=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
       const found=(rows,rn)=>{ const k=nk(rn), code=(String(rn).match(/^\s*(\d+)/)||[])[1]; return [...rows].find(tr=>{ if(!tr.cells||!tr.cells[0]) return false; const t=nk(tr.cells[0].textContent); return t&&k&&(t===k||t.includes(k)||k.includes(t)||(code&&t.indexOf(code+" ")===0)); }); };
@@ -1307,7 +1320,20 @@ const f=m(r);if(!f)return null;const base=D.__b.base,obj=cum(f.v[base]||f.v.ca),
           if(tb&&rr&&rr.length){ clearInterval(iv); tb.click(); setTimeout(()=>flash(found(root.querySelectorAll("#achray tr.rw"),rn)),150); } else if(n>40) clearInterval(iv); },150); });
     })();
     window.__caMax=Math.max.apply(null,list.map(r=>+r.ca||0).concat([0]));
-    document.getElementById("gbody").innerHTML=list.map(r=>`<tr class="${r.ign?"ign":""}"data-n="${r.nom}"title="Voir le plan d'action de ce rayon">`+CP.map(c=>c.r?RKCELL(r,c):CELL[c.k](r)).join("")+`</tr>`).join("");
+    document.getElementById("gbody").innerHTML=list.map(r=>{const tds=CPV.map(c=>c.r?RKCELL(r,c):CELL[c.k](r));let det="";
+      if(gCompact){const key=window.__gKey(r.nom),open=!!(window.__gOpen&&window.__gOpen[key]);
+        const al=CP.filter(c=>G_AL[c.k]).map(c=>CELL[c.k](r).replace(/^<td[^>]*>/,"").replace(/<\/td>$/,"")).join("");
+        tds[0]=tds[0].replace(/^<td([^>]*)>/,`<td$1 data-gnom="1"><span class="gcar"aria-hidden="true">${open?"▾":"▸"}</span>`).replace(/<\/td>$/,(al.indexOf("g-tag")>=0?al:"")+"</td>");
+        if(open){const item=(c,rk)=>{const td=rk?RKCELL(r,c):CELL[c.k](r),par=rk?COLS.find(x=>x.k===c.r):null,L=rk?"Rang · "+gLab(par?par.t:c.r):gLab(c.t);return`<div class="gdi"><div class="gdl"><span class="l"data-sk="${c.k}"title="Classer les rayons sur cet indicateur">${L}</span>${rk?"":`<span class="gpin" data-pin="${c.k}" title="Ajouter en colonne">📌</span>`}</div><table><tbody><tr>${td}</tr></tbody></table></div>`;};
+          const hid=CP.filter(c=>!c.r&&!G_AL[c.k]&&c.k!=="nom"&&!gVis(c.k)),rks=CP.filter(c=>c.r);
+          det=`<tr class="gdet"><td colspan="${CPV.length}"><div class="gdh"><span>Détail du rayon · touche un nom pour classer,📌 pour l’ajouter en colonne</span><button type="button"class="gpa">Plan d’action du rayon →</button></div><div class="gdg">${hid.map(c=>item(c,false)).join("")}${rks.map(c=>item(c,true)).join("")}</div></td></tr>`;}}
+      return`<tr class="${r.ign?"ign":""}"data-n="${r.nom}"title="Voir le plan d'action de ce rayon">`+tds.join("")+`</tr>`+det;}).join("");
+    (function(){const gb=document.getElementById("gbody");if(!gb||gb.dataset.gcmp)return;gb.dataset.gcmp="1";
+      gb.addEventListener("click",ev=>{const t=ev.target;if(!t||!t.closest)return;
+        const pin=t.closest(".gpin");if(pin){ev.stopPropagation();window.__gSetCols(pin.dataset.pin,true);return;}
+        const sk=t.closest(".gdl .l");if(sk){ev.stopPropagation();window.__gSortBy(sk.dataset.sk);return;}
+        const pa=t.closest(".gpa");if(pa){ev.stopPropagation();const tr=pa.closest("tr").previousElementSibling;if(tr)tr.click();return;}
+        const nm=t.closest("td[data-gnom]");if(nm){ev.stopPropagation();const k=window.__gKey(nm.closest("tr").dataset.n);window.__gOpen=window.__gOpen||{};window.__gOpen[k]=!window.__gOpen[k];render();}});})();
     document.querySelectorAll("#gbody .g-cm").forEach(inp=>{ const mi=window.__GMI, ck=cur+"|"+mi, rn=inp.dataset.rn; window.__CMOK=window.__CMOK||{}; if(window.__CMOK[ck+"|"+rn]&&inp.value){ inp.style.borderColor="#1e7a34"; inp.style.background="#f1f8f3"; inp.title="Validé"; }
       let vb=null; const showBtn=()=>{ if(vb&&vb.isConnected) return; vb=document.createElement("button"); vb.type="button"; vb.textContent="✓ Valider"; vb.setAttribute("aria-label","Valider le commentaire"); vb.style.cssText="display:block;margin-top:4px;padding:5px 10px;border:0;border-radius:8px;background:#1e7a34;color:#fff;font:inherit;font-weight:800;cursor:pointer"; vb.onmousedown=e=>e.preventDefault(); vb.onclick=e=>{ e.stopPropagation(); valider(false); }; inp.insertAdjacentElement("afterend",vb); }, hideBtn=()=>{ if(vb){ vb.remove(); vb=null; } };
       inp.oninput=()=>{ window.__vpill(inp,false); delete window.__CMOK[ck+"|"+rn]; window.__CMD[ck+"|"+rn]=inp.value; inp._dirty=true; inp.classList.remove("emp"); inp.style.borderColor="#e0a900"; inp.style.background="#fff8ee"; inp.title="Appuie sur Entrée, sur ✓ ou quitte la case pour valider"; showBtn(); };
